@@ -133,36 +133,28 @@ def _api(on_client_id: MagicMock | None = None) -> RangeApi:
     return RangeApi("refresh-1", "client-1", "CA", "en-CA", on_client_id or MagicMock())
 
 
-async def test_api_reads_the_dashboard() -> None:
+async def test_api_reads_with_a_fresh_token_each_time() -> None:
     client = FakeClient()
     on_client_id = MagicMock()
     api = _api(on_client_id)
     assert api.refresh_token == "refresh-1"
     with patch(f"{CLIENT}.from_token", AsyncMock(return_value=client)) as from_token:
-        s = await api.async_get_state(DEVICE_ID)
-        await api.async_get_state(DEVICE_ID)
+        s = await api.async_get_state(DEVICE_ID)  # login: token + device list
+        client.refresh.assert_not_awaited()
+        client.refresh_devices.assert_not_awaited()
+        await api.async_get_state(DEVICE_ID)  # later reads: new token, then the device list
     from_token.assert_awaited_once_with(
         "refresh-1", country="CA", language="en-CA", client_id="client-1", update_clientid_callback=on_client_id
     )
     assert s.locked is True
-    assert client.refresh_auth.await_count == 2
-    assert client.refresh_devices.await_count == 2
-    client.refresh.assert_not_awaited()
+    client.refresh.assert_awaited_once()
+    client.refresh_devices.assert_awaited_once()
+    client.refresh_auth.assert_not_awaited()
     assert api.refresh_token == "refresh-2"
     await api.async_close()
     client.close.assert_awaited_once()
     assert api.refresh_token == "refresh-1"
     await api.async_close()  # closing twice is harmless
-
-
-async def test_api_logs_in_again_when_the_session_expired() -> None:
-    client = FakeClient()
-    client.refresh_devices.side_effect = lgexc.NotLoggedInError()
-    api = _api()
-    with patch(f"{CLIENT}.from_token", AsyncMock(return_value=client)):
-        await api.async_connect()
-        assert (await api.async_get_state(DEVICE_ID)).online is True
-    client.refresh.assert_awaited_once()
 
 
 @pytest.mark.parametrize(
@@ -176,16 +168,22 @@ async def test_api_logs_in_again_when_the_session_expired() -> None:
 async def test_api_read_errors(raised: Exception, expected: type[Exception]) -> None:
     client = FakeClient()
     client.refresh_devices.side_effect = raised
-    with patch(f"{CLIENT}.from_token", AsyncMock(return_value=client)), pytest.raises(expected):
-        await _api().async_get_state(DEVICE_ID)
+    api = _api()
+    with patch(f"{CLIENT}.from_token", AsyncMock(return_value=client)):
+        await api.async_connect()
+        with pytest.raises(expected):
+            await api.async_get_state(DEVICE_ID)
 
 
-async def test_api_relogin_fails() -> None:
+async def test_api_token_refresh_fails() -> None:
     client = FakeClient()
-    client.refresh_devices.side_effect = lgexc.NotLoggedInError()
     client.refresh.side_effect = lgexc.TokenError()
-    with patch(f"{CLIENT}.from_token", AsyncMock(return_value=client)), pytest.raises(RangeAuthError):
-        await _api().async_get_state(DEVICE_ID)
+    api = _api()
+    with patch(f"{CLIENT}.from_token", AsyncMock(return_value=client)):
+        await api.async_connect()
+        with pytest.raises(RangeAuthError):
+            await api.async_get_state(DEVICE_ID)
+    client.refresh_devices.assert_not_awaited()
 
 
 async def test_api_connect_error() -> None:

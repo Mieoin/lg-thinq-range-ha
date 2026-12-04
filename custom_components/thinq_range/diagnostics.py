@@ -22,5 +22,7 @@ async def async_get_config_entry_diagnostics(hass: HomeAssistant, entry: RangeCo
         "entry": async_redact_data(dict(entry.data), TO_REDACT),
         "last_update_success": coordinator.last_update_success,
         "update_interval": str(coordinator.update_interval),
+        "last_read": coordinator.last_read.isoformat() if coordinator.last_read else None,
+        "refusals_in_a_row": coordinator.refusals,
         "state": asdict(coordinator.data) if coordinator.data else None,
     }

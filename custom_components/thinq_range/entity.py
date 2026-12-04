@@ -27,4 +27,4 @@ class RangeEntity(CoordinatorEntity[RangeCoordinator]):
 
     @property
     def available(self) -> bool:
-        return super().available and self.coordinator.data.online
+        return super().available and self.coordinator.data is not None and self.coordinator.data.online

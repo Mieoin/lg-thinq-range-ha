@@ -19,8 +19,12 @@ async def async_setup_entry(hass: HomeAssistant, entry: RangeConfigEntry) -> boo
     """Log in with the saved token and start polling."""
     coordinator = RangeCoordinator(hass, entry)
     entry.async_on_unload(coordinator.api.async_close)
-    await coordinator.async_config_entry_first_refresh()
     entry.runtime_data = coordinator
+    # Not async_config_entry_first_refresh: when LG refuses or is down, HA would retry the
+    # setup within seconds, a burst of logins that LG may treat as automated use. Instead
+    # the entities start unavailable and the coordinator tries again on its own schedule.
+    # A rejected token still starts a reauth flow.
+    await coordinator.async_refresh()
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
     return True
 

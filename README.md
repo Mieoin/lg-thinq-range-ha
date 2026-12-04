@@ -25,7 +25,9 @@ A device "Range" with:
 LG blocks accounts for 24 hours when it suspects automated use (resultCode 9012). The integration reads gently:
 
 - every 5 minutes while the controls are unlocked, every 15 minutes while they're locked
-- 30 minutes after LG refuses a request (resultCode 9006)
+- each read gets a fresh access token first (LG refused reads on a 15-minute-old session)
+- after LG refuses a request (resultCode 9006): 30 minutes, doubling on each refusal in a row up to 4 hours;
+  the entities keep the last status for up to 2 hours meanwhile
 - 24 hours after a block, with a repair issue in Settings
 
 It only uses LG's device list (the app's dashboard call). LG has refused the per-device status request from scripts.

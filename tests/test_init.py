@@ -5,6 +5,7 @@ from __future__ import annotations
 from datetime import timedelta
 from unittest.mock import MagicMock
 
+from freezegun.api import FrozenDateTimeFactory
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
 from homeassistant.config_entries import SOURCE_REAUTH, ConfigEntryState
@@ -87,12 +88,28 @@ async def test_offline(hass: HomeAssistant, config_entry: MockConfigEntry, mock_
     assert hass.states.get("sensor.range_oven").state == STATE_UNAVAILABLE
 
 
-async def test_refused_backs_off(hass: HomeAssistant, config_entry: MockConfigEntry, mock_api: MagicMock) -> None:
+async def test_refused_keeps_the_last_status_and_backs_off(
+    hass: HomeAssistant, config_entry: MockConfigEntry, mock_api: MagicMock, freezer: FrozenDateTimeFactory
+) -> None:
     await _setup(hass, config_entry)
+    coordinator = config_entry.runtime_data
     mock_api.async_get_state.side_effect = RangeRefusedError("use the official API")
+    for minutes in (30, 60, 120, 240, 240):
+        freezer.tick(timedelta(minutes=10))
+        await _refresh(hass, config_entry)
+        assert coordinator.update_interval == timedelta(minutes=minutes)
+        assert hass.states.get("binary_sensor.range_control_lock").state == STATE_OFF  # last status kept
+    assert coordinator.refusals == 5
+
+    freezer.tick(timedelta(hours=2))  # the last good read is now too old
     await _refresh(hass, config_entry)
     assert hass.states.get("binary_sensor.range_control_lock").state == STATE_UNAVAILABLE
-    assert config_entry.runtime_data.update_interval == timedelta(minutes=30)
+
+    mock_api.async_get_state.side_effect = None
+    await _refresh(hass, config_entry)
+    assert hass.states.get("binary_sensor.range_control_lock").state == STATE_OFF
+    assert coordinator.refusals == 0
+    assert coordinator.update_interval == timedelta(minutes=15)
 
 
 async def test_blocked_raises_an_issue(hass: HomeAssistant, config_entry: MockConfigEntry, mock_api: MagicMock) -> None:
@@ -102,6 +119,7 @@ async def test_blocked_raises_an_issue(hass: HomeAssistant, config_entry: MockCo
     await _refresh(hass, config_entry)
     assert config_entry.runtime_data.update_interval == timedelta(hours=24)
     assert issues.async_get_issue(DOMAIN, ISSUE_BLOCKED) is not None
+    assert hass.states.get("sensor.range_oven").state == STATE_UNAVAILABLE
 
     mock_api.async_get_state.side_effect = None
     await _refresh(hass, config_entry)
@@ -109,30 +127,38 @@ async def test_blocked_raises_an_issue(hass: HomeAssistant, config_entry: MockCo
     assert config_entry.runtime_data.update_interval == timedelta(minutes=15)
 
 
-async def test_other_errors(hass: HomeAssistant, config_entry: MockConfigEntry, mock_api: MagicMock) -> None:
+async def test_other_errors_keep_the_last_status(
+    hass: HomeAssistant, config_entry: MockConfigEntry, mock_api: MagicMock, freezer: FrozenDateTimeFactory
+) -> None:
     await _setup(hass, config_entry)
     mock_api.async_get_state.side_effect = RangeApiError("timeout")
     await _refresh(hass, config_entry)
-    assert hass.states.get("sensor.range_oven").state == STATE_UNAVAILABLE
+    assert hass.states.get("sensor.range_oven").state == "idle"
     assert config_entry.runtime_data.update_interval == timedelta(minutes=15)
+    freezer.tick(timedelta(hours=3))
+    await _refresh(hass, config_entry)
+    assert hass.states.get("sensor.range_oven").state == STATE_UNAVAILABLE
 
 
 async def test_first_read_fails(hass: HomeAssistant, config_entry: MockConfigEntry, mock_api: MagicMock) -> None:
-    mock_api.async_get_state.side_effect = RangeApiError("timeout")
-    config_entry.add_to_hass(hass)
-    await hass.config_entries.async_setup(config_entry.entry_id)
-    assert config_entry.state is ConfigEntryState.SETUP_RETRY
-    mock_api.async_close.assert_awaited_once()
+    """No setup retry storm: the entry loads, entities wait for the next poll."""
+    mock_api.async_get_state.side_effect = RangeRefusedError("use the official API")
+    await _setup(hass, config_entry)
+    assert config_entry.state is ConfigEntryState.LOADED
+    assert hass.states.get("binary_sensor.range_control_lock").state == STATE_UNAVAILABLE
+    assert config_entry.runtime_data.update_interval == timedelta(minutes=30)
+
+    mock_api.async_get_state.side_effect = None
+    await _refresh(hass, config_entry)
+    assert hass.states.get("binary_sensor.range_control_lock").state == STATE_OFF
 
 
 async def test_rejected_token_starts_reauth(
     hass: HomeAssistant, config_entry: MockConfigEntry, mock_api: MagicMock
 ) -> None:
     mock_api.async_get_state.side_effect = RangeAuthError("token")
-    config_entry.add_to_hass(hass)
-    await hass.config_entries.async_setup(config_entry.entry_id)
-    await hass.async_block_till_done()
-    assert config_entry.state is ConfigEntryState.SETUP_ERROR
+    await _setup(hass, config_entry)
+    assert hass.states.get("binary_sensor.range_control_lock").state == STATE_UNAVAILABLE
     flows = hass.config_entries.flow.async_progress_by_handler(DOMAIN)
     assert [f["context"]["source"] for f in flows] == [SOURCE_REAUTH]
 
@@ -162,7 +188,12 @@ async def test_diagnostics(hass: HomeAssistant, config_entry: MockConfigEntry, m
     assert diag["entry"]["country"] == "CA"
     assert diag["last_update_success"] is True
     assert diag["update_interval"] == "0:15:00"
+    assert diag["last_read"] is not None
+    assert diag["refusals_in_a_row"] == 0
     assert diag["state"]["locked"] is True
 
     config_entry.runtime_data.data = None
-    assert (await async_get_config_entry_diagnostics(hass, config_entry))["state"] is None
+    config_entry.runtime_data.last_read = None
+    diag = await async_get_config_entry_diagnostics(hass, config_entry)
+    assert diag["state"] is None
+    assert diag["last_read"] is None

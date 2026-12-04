@@ -4,6 +4,9 @@ LG refuses control commands from anything but its app ("Please consider using th
 official API", resultCode 9006), and has refused the per-device status request too, so
 this only reads the device list (the app's dashboard call), which carries each device's
 current status snapshot.
+
+LG also refused the device list on a session that was 15 minutes old, while reads right
+after a token refresh kept working, so every read starts with a fresh access token.
 """
 
 from __future__ import annotations
@@ -176,20 +179,17 @@ class RangeApi:
             raise _translate(err) from err
 
     async def async_get_state(self, device_id: str) -> RangeState:
-        """The range's current status (one dashboard call at most)."""
+        """The range's current status: a new access token, then the device list."""
         if self._client is None:
-            await self.async_connect()
+            await self.async_connect()  # gets a token and the device list
+        else:
+            try:
+                await self._client.refresh()  # new access token and session
+                await self._client.refresh_devices()  # the device list (no-op within 25 s)
+            except Exception as err:
+                raise _translate(err) from err
         client = self._client
         assert client is not None
-        try:
-            try:
-                await client.refresh_auth()  # a new access token only when it's about to expire
-                await client.refresh_devices()  # no-op within 25 s of the last load
-            except lgexc.NotLoggedInError:
-                _LOGGER.debug("LG session expired, logging in again")
-                await client.refresh()
-        except Exception as err:
-            raise _translate(err) from err
         if (dev := client.get_device(device_id)) is None:
             raise RangeApiError(f"Range {device_id} is no longer on the LG account")
         return parse_snapshot(dev.snapshot)

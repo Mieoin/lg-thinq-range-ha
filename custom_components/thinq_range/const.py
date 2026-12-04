@@ -18,8 +18,11 @@ CONF_MODEL: Final = "model"
 # so the range is read gently: more often only while its controls are unlocked.
 POLL_UNLOCKED: Final = timedelta(minutes=5)
 POLL_LOCKED: Final = timedelta(minutes=15)
-BACKOFF_REFUSED: Final = timedelta(minutes=30)
+BACKOFF_REFUSED: Final = timedelta(minutes=30)  # doubles on each refusal in a row
+BACKOFF_REFUSED_MAX: Final = timedelta(hours=4)
 BACKOFF_BLOCKED: Final = timedelta(hours=24)
+#: Through refusals and errors the entities keep the last status this long
+STALE_AFTER: Final = timedelta(hours=2)
 
 ISSUE_BLOCKED: Final = "account_blocked"
 

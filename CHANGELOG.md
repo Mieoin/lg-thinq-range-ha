@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.1.1 (2026-12-04)
+
+- Every read starts with a fresh access token. LG refused the device list (9006) on a 15-minute-old session while reads right after a token refresh worked.
+- Through refusals and errors the entities keep the last status for up to 2 h instead of going unavailable at once. After a refusal the next try waits 30 min, doubling on each refusal in a row up to 4 h.
+- Setup no longer raises ConfigEntryNotReady: HA's quick setup retries would be a burst of LG logins. The entities start unavailable and the coordinator retries on its schedule; a rejected token still starts reauth.
+- State icons for the burners and cooktop; the timestamp sensor is now "Last status change".
+
 ## 0.1.0 (2026-12-04)
 
 - First version: control lock, cooktop, five burners, oven, remote-lock-allowed and LG-updated entities.
