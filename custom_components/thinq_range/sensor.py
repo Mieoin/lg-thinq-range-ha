@@ -29,7 +29,6 @@ def _burner(name: str) -> RangeSensorDescription:
         key=f"burner_{name}",
         device_class=SensorDeviceClass.ENUM,
         options=list(dict.fromkeys(BURNER_STATES.values())),
-        icon="mdi:stove",
         value=lambda s: s.burners.get(name),
     )
 

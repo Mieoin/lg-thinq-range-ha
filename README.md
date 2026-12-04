@@ -18,7 +18,7 @@ A device "Range" with:
 | `sensor.range_<position>_burner` | Each burner: off, on, paused, locked (left/right front/rear, center) |
 | `sensor.range_oven` | idle, preheating, cooking, done, cooling, cleaning, cleaning done |
 | `binary_sensor.range_remote_lock_allowed` | Diagnostic: the range allows locking from the app |
-| `sensor.range_lg_data_updated` | Diagnostic: when LG last updated the status |
+| `sensor.range_last_status_change` | Diagnostic: when the range's status last changed at LG |
 
 ## Polling
 

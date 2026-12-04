@@ -81,7 +81,7 @@
           "cleaning_done": "Cleaning done"
         }
       },
-      "lg_updated": { "name": "LG data updated" }
+      "lg_updated": { "name": "Last status change" }
     }
   },
   "issues": {

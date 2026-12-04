@@ -42,7 +42,7 @@ async def test_entities_locked_idle(hass: HomeAssistant, config_entry: MockConfi
     for burner in ("left_front", "left_rear", "center", "right_front", "right_rear"):
         assert hass.states.get(f"sensor.range_{burner}_burner").state == "locked"
     assert hass.states.get("sensor.range_oven").state == "idle"
-    assert hass.states.get("sensor.range_lg_data_updated").state == "2026-01-01T00:00:00+00:00"
+    assert hass.states.get("sensor.range_last_status_change").state == "2026-01-01T00:00:00+00:00"
 
     device = dr.async_get(hass).async_get_device_by_identifier((DOMAIN, DEVICE_ID), config_entry.entry_id)
     assert (device.name, device.manufacturer, device.model) == ("Range", "LG", "WLSI_633_")
