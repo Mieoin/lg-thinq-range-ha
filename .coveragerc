@@ -1,0 +1,13 @@
+# Every line and branch of custom_components/thinq_range is exercised by the tests; a run below
+# 100% fails (the pre-push hook, or `pytest --cov=custom_components/thinq_range`).
+# lgapi/ is LG's client vendored from ha-smartthinq-sensors and is not measured.
+
+[run]
+branch = True
+source = custom_components/thinq_range
+omit = custom_components/thinq_range/lgapi/*
+
+[report]
+fail_under = 100
+show_missing = True
+skip_covered = True

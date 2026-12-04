@@ -1,0 +1,14 @@
+# Development and test dependencies, pinned.
+#
+# Python 3.14 (Home Assistant 2026.x needs >= 3.14.2):
+#   uv venv .venv --python 3.14 && uv pip install --python .venv/bin/python -r requirements-dev.txt
+#
+# pytest-homeassistant-custom-component pins Home Assistant itself. 0.13.375 = HA 2026.10.4, the newest
+# release of the harness on 2026-12-04; the integration runs on HA 2026.12.0.
+pytest-homeassistant-custom-component==0.13.375
+
+# The integration's own requirement (manifest.json), same pin as Home Assistant core's rest integration
+xmltodict==1.0.4
+
+# Lint
+ruff==0.14.9

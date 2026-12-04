@@ -1,0 +1,93 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "LG account",
+        "description": "Log in with the LG account your range is on in the LG ThinQ app. Only LG's login token is kept, not your password. Accounts that log in with Google, Apple or Facebook aren't supported yet.",
+        "data": {
+          "username": "Email",
+          "password": "Password",
+          "country": "Country (2 letters)",
+          "language": "Language"
+        },
+        "data_description": {
+          "country": "The country of your LG account, e.g. CA or US.",
+          "language": "Language and country, e.g. en-CA."
+        }
+      },
+      "range": {
+        "title": "Pick a range",
+        "data": {
+          "range": "Range"
+        }
+      },
+      "reauth_confirm": {
+        "title": "Log in to LG again",
+        "description": "LG no longer accepts the saved login. Enter the LG account password again.",
+        "data": {
+          "username": "Email",
+          "password": "Password"
+        }
+      }
+    },
+    "error": {
+      "invalid_auth": "LG rejected the email or password.",
+      "blocked": "LG has temporarily blocked this account (24 h). Try again tomorrow.",
+      "cannot_connect": "Couldn't reach LG. Check the log for details."
+    },
+    "abort": {
+      "already_configured": "This range is already set up.",
+      "no_range": "There's no range on this LG account.",
+      "wrong_account": "This range isn't on that LG account.",
+      "reauth_successful": "Logged in again."
+    }
+  },
+  "entity": {
+    "binary_sensor": {
+      "control_lock": { "name": "Control lock" },
+      "cooktop": { "name": "Cooktop" },
+      "remote_lock_allowed": { "name": "Remote lock allowed" }
+    },
+    "sensor": {
+      "burner_left_front": {
+        "name": "Left front burner",
+        "state": { "off": "Off", "on": "On", "paused": "Paused", "locked": "Locked" }
+      },
+      "burner_left_rear": {
+        "name": "Left rear burner",
+        "state": { "off": "Off", "on": "On", "paused": "Paused", "locked": "Locked" }
+      },
+      "burner_center": {
+        "name": "Center burner",
+        "state": { "off": "Off", "on": "On", "paused": "Paused", "locked": "Locked" }
+      },
+      "burner_right_front": {
+        "name": "Right front burner",
+        "state": { "off": "Off", "on": "On", "paused": "Paused", "locked": "Locked" }
+      },
+      "burner_right_rear": {
+        "name": "Right rear burner",
+        "state": { "off": "Off", "on": "On", "paused": "Paused", "locked": "Locked" }
+      },
+      "oven": {
+        "name": "Oven",
+        "state": {
+          "idle": "Idle",
+          "preheating": "Preheating",
+          "cooking": "Cooking",
+          "done": "Done",
+          "cooling": "Cooling",
+          "cleaning": "Cleaning",
+          "cleaning_done": "Cleaning done"
+        }
+      },
+      "lg_updated": { "name": "LG data updated" }
+    }
+  },
+  "issues": {
+    "account_blocked": {
+      "title": "LG blocked the ThinQ account for 24 hours",
+      "description": "LG blocked the account because it suspected automated use. The LG ThinQ Range integration pauses for 24 hours and then tries again. Its entities are unavailable until then. If this keeps happening, tell the integration's author."
+    }
+  }
+}

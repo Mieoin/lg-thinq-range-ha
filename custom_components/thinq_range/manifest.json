@@ -1,0 +1,14 @@
+{
+  "domain": "thinq_range",
+  "name": "LG ThinQ Range",
+  "codeowners": ["@Mieoin"],
+  "config_flow": true,
+  "dependencies": [],
+  "documentation": "https://github.com/Mieoin/lg-thinq-range-ha",
+  "integration_type": "device",
+  "iot_class": "cloud_polling",
+  "issue_tracker": "https://github.com/Mieoin/lg-thinq-range-ha/issues",
+  "loggers": ["custom_components.thinq_range"],
+  "requirements": ["xmltodict==1.0.4"],
+  "version": "0.1.0"
+}
