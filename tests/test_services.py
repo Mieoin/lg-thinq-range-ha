@@ -22,7 +22,7 @@ from custom_components.thinq_range.services import LG_THINQ, SERVICE_SET_OVEN_TI
 
 def lg_device(device_type: str = "DEVICE_OVEN") -> SimpleNamespace:
     """thinqconnect's device object as lg_thinq's coordinator holds it (coordinator.api.device)."""
-    sub = SimpleNamespace(set_timer=AsyncMock(return_value=None))
+    sub = SimpleNamespace(location_name="UPPER", _do_attribute_command=AsyncMock(return_value=None))
     return SimpleNamespace(
         device_type=device_type,
         profiles=SimpleNamespace(locations=["upper"]),
@@ -76,8 +76,12 @@ async def test_sets_timer(hass: HomeAssistant, duration: Any, expected: tuple[in
     lg_entry(hass, washer, oven)
     await _call(hass, duration)
     oven.get_sub_device.assert_called_once_with("upper")
-    oven.sub.set_timer.assert_awaited_once_with(*expected)
-    washer.sub.set_timer.assert_not_awaited()
+    hours, minutes = expected
+    # the location must be in the payload: without it LG answers 2207 INVALID_COMMAND_ERROR
+    oven.sub._do_attribute_command.assert_awaited_once_with(
+        {"location": {"locationName": "UPPER"}, "timer": {"timerHour": hours, "timerMinute": minutes}}
+    )
+    washer.sub._do_attribute_command.assert_not_awaited()
 
 
 @pytest.mark.usefixtures("setup")
@@ -87,7 +91,7 @@ async def test_rejects_out_of_range(hass: HomeAssistant, duration: Any) -> None:
     lg_entry(hass, oven)
     with pytest.raises(vol.Invalid):
         await _call(hass, duration)
-    oven.sub.set_timer.assert_not_awaited()
+    oven.sub._do_attribute_command.assert_not_awaited()
 
 
 @pytest.mark.usefixtures("setup")
@@ -116,7 +120,7 @@ async def test_lg_thinq_internals_changed(hass: HomeAssistant) -> None:
 @pytest.mark.usefixtures("setup")
 async def test_lg_refuses(hass: HomeAssistant) -> None:
     oven = lg_device()
-    oven.sub.set_timer.side_effect = RuntimeError("1222: device is not connected")
+    oven.sub._do_attribute_command.side_effect = RuntimeError("1222: device is not connected")
     lg_entry(hass, oven)
     with pytest.raises(HomeAssistantError, match="LG didn't take the oven timer: 1222"):
         await _call(hass, {"minutes": 5})

@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.1 (2026-12-08)
+
+- `set_oven_timer` now sends the oven location with the timer. thinqconnect's `OvenSubDevice.set_timer` (1.0.14 and 1.0.15) leaves it out and LG rejected the first real call with 2207 INVALID_COMMAND_ERROR; the library's other oven commands all include it.
+
 ## 0.2.0 (2026-12-08)
 
 - New action `thinq_range.set_oven_timer` (duration, up to 11 h 59 min; 0 cancels): sets the oven's kitchen timer, which beeps when it runs out and doesn't start or stop cooking. LG's official API (ThinQ Connect) accepts it but HA's LG ThinQ integration has no entity for it (write-only property), so the action sends it over that integration's own connection (`lg_thinq` must be loaded). Seconds round up to the next minute.

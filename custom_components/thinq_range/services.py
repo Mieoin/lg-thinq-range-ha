@@ -7,8 +7,11 @@ it because the property is write-only, so this action sends it over ``lg_thinq``
 connection: no second login, nothing stored here.
 
 It relies on ``lg_thinq`` internals (``entry.runtime_data.coordinators``, each coordinator's
-``api.device``) and on thinqconnect's ``OvenSubDevice.set_timer``. If a Home Assistant update
-changes those, the action fails with a clear error instead of guessing.
+``api.device``) and on thinqconnect's oven sub-device (``location_name``, ``_do_attribute_command``).
+thinqconnect's own ``OvenSubDevice.set_timer`` (1.0.14, still in 1.0.15) leaves out the oven
+location, which LG rejects with 2207 INVALID_COMMAND_ERROR; every other oven command in that
+library sends it, so this builds the same payload with it. If a Home Assistant update changes
+those internals, the action fails with a clear error instead of guessing.
 """
 
 from __future__ import annotations
@@ -67,7 +70,10 @@ async def _async_set_oven_timer(call: ServiceCall) -> None:
     oven = _find_oven(call.hass)
     try:
         location = next(iter(oven.profiles.locations))
-        await oven.get_sub_device(location).set_timer(hours, minutes)
+        sub = oven.get_sub_device(location)
+        await sub._do_attribute_command(
+            {"location": {"locationName": sub.location_name}, "timer": {"timerHour": hours, "timerMinute": minutes}}
+        )
     except Exception as err:
         raise HomeAssistantError(f"LG didn't take the oven timer: {err}") from err
     _LOGGER.debug("Oven kitchen timer set to %d h %02d min (%s)", hours, minutes, location)
