@@ -1,11 +1,13 @@
 # LG ThinQ Range
 
-Home Assistant custom integration that shows an LG range's **control lock** and **burner status**.
-Home Assistant's built-in LG ThinQ integration uses LG's official API (ThinQ Connect), which has neither.
-This integration reads them from the API the LG ThinQ app uses.
+Home Assistant custom integration that shows an LG range's **control lock** and **burner status**, and adds one
+action, the **oven's kitchen timer**.
+Home Assistant's built-in LG ThinQ integration uses LG's official API (ThinQ Connect), which has neither the lock nor
+the burners. This integration reads them from the API the LG ThinQ app uses.
 
-It's **read-only**. LG refuses commands from anything but its own app ("Please consider using the official API"),
-so locking the range still happens in the ThinQ app or on the range itself.
+That part is **read-only**: LG refuses commands on the app's API from anything but its own app ("Please consider
+using the official API"), so locking the range still happens in the ThinQ app or on the range itself. The kitchen
+timer (below) goes through the official API instead, over the built-in LG ThinQ integration's connection.
 
 ## Entities
 
@@ -22,14 +24,20 @@ A device "Range" with:
 
 ## Action: oven kitchen timer
 
-`thinq_range.set_oven_timer` with `duration` (for example `"00:10:00"`; up to 11 h 59 min; `0` cancels)
-sets the oven's kitchen timer, which beeps when it runs out and doesn't start or stop cooking.
+`thinq_range.set_oven_timer` with `duration` (for example `"00:10:00"`; up to 11 h 59 min) sets the oven's kitchen
+timer, which beeps when it runs out and doesn't start or stop cooking. `0` cancels a running timer and also silences
+one that's beeping. LG never reports the timer back (write-only), so Home Assistant can't show what was set on the
+oven's own panel.
 
 LG's official API (ThinQ Connect) takes this timer, but Home Assistant's LG ThinQ integration has no entity for it
 because LG publishes it as write-only. The action sends it over that integration's connection, so the LG ThinQ
 integration must be set up and loaded; nothing extra is stored here. It uses that integration's internals
 (`entry.runtime_data.coordinators`), so a Home Assistant update could break it: it then fails with an error saying
 so. The oven may need Remote Start enabled on its panel for LG to accept commands.
+
+thinqconnect's own `OvenSubDevice.set_timer` (1.0.14, still in 1.0.15) leaves out the oven location, and LG answers
+2207 INVALID_COMMAND_ERROR without it; the action sends the same payload with the location, like the library's
+other oven commands.
 
 ## Polling
 
