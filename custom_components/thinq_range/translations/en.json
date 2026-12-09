@@ -44,30 +44,61 @@
   },
   "entity": {
     "binary_sensor": {
-      "control_lock": { "name": "Control lock" },
-      "cooktop": { "name": "Cooktop" },
-      "remote_lock_allowed": { "name": "Remote lock allowed" }
+      "control_lock": {
+        "name": "Control lock"
+      },
+      "cooktop": {
+        "name": "Cooktop"
+      },
+      "remote_lock_allowed": {
+        "name": "Remote lock allowed"
+      }
     },
     "sensor": {
       "burner_left_front": {
         "name": "Left front burner",
-        "state": { "off": "Off", "on": "On", "paused": "Paused", "locked": "Locked" }
+        "state": {
+          "off": "Off",
+          "on": "On",
+          "paused": "Paused",
+          "locked": "Locked"
+        }
       },
       "burner_left_rear": {
         "name": "Left rear burner",
-        "state": { "off": "Off", "on": "On", "paused": "Paused", "locked": "Locked" }
+        "state": {
+          "off": "Off",
+          "on": "On",
+          "paused": "Paused",
+          "locked": "Locked"
+        }
       },
       "burner_center": {
         "name": "Center burner",
-        "state": { "off": "Off", "on": "On", "paused": "Paused", "locked": "Locked" }
+        "state": {
+          "off": "Off",
+          "on": "On",
+          "paused": "Paused",
+          "locked": "Locked"
+        }
       },
       "burner_right_front": {
         "name": "Right front burner",
-        "state": { "off": "Off", "on": "On", "paused": "Paused", "locked": "Locked" }
+        "state": {
+          "off": "Off",
+          "on": "On",
+          "paused": "Paused",
+          "locked": "Locked"
+        }
       },
       "burner_right_rear": {
         "name": "Right rear burner",
-        "state": { "off": "Off", "on": "On", "paused": "Paused", "locked": "Locked" }
+        "state": {
+          "off": "Off",
+          "on": "On",
+          "paused": "Paused",
+          "locked": "Locked"
+        }
       },
       "oven": {
         "name": "Oven",
@@ -81,13 +112,27 @@
           "cleaning_done": "Cleaning done"
         }
       },
-      "lg_updated": { "name": "Last status change" }
+      "lg_updated": {
+        "name": "Last status change"
+      }
     }
   },
   "issues": {
     "account_blocked": {
       "title": "LG blocked the ThinQ account for 24 hours",
       "description": "LG blocked the account because it suspected automated use. The LG ThinQ Range integration pauses for 24 hours and then tries again. Its entities are unavailable until then. If this keeps happening, tell the integration's author."
+    }
+  },
+  "services": {
+    "set_oven_timer": {
+      "name": "Set oven timer",
+      "description": "Sets the oven's kitchen timer, which beeps when it runs out and doesn't start or stop cooking. Goes through the LG ThinQ integration (LG's official API). 0 cancels it.",
+      "fields": {
+        "duration": {
+          "name": "Duration",
+          "description": "Up to 11 h 59 min. Seconds round up to the next minute; 0 cancels the timer."
+        }
+      }
     }
   }
 }

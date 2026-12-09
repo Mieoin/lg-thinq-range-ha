@@ -20,6 +20,17 @@ A device "Range" with:
 | `binary_sensor.range_remote_lock_allowed` | Diagnostic: the range allows locking from the app |
 | `sensor.range_last_status_change` | Diagnostic: when the range's status last changed at LG |
 
+## Action: oven kitchen timer
+
+`thinq_range.set_oven_timer` with `duration` (for example `"00:10:00"`; up to 11 h 59 min; `0` cancels)
+sets the oven's kitchen timer, which beeps when it runs out and doesn't start or stop cooking.
+
+LG's official API (ThinQ Connect) takes this timer, but Home Assistant's LG ThinQ integration has no entity for it
+because LG publishes it as write-only. The action sends it over that integration's connection, so the LG ThinQ
+integration must be set up and loaded; nothing extra is stored here. It uses that integration's internals
+(`entry.runtime_data.coordinators`), so a Home Assistant update could break it: it then fails with an error saying
+so. The oven may need Remote Start enabled on its panel for LG to accept commands.
+
 ## Polling
 
 LG blocks accounts for 24 hours when it suspects automated use (resultCode 9012). The integration reads gently:

@@ -1,18 +1,30 @@
-"""LG ThinQ Range: control lock and burner status of an LG range (read-only).
+"""LG ThinQ Range: control lock and burner status of an LG range, plus the oven's kitchen timer.
 
-Home Assistant's LG ThinQ integration uses LG's official API, which has neither. This
-reads them from the ThinQ app's API instead. It never sends commands: LG refuses those
-from anything but its app.
+Home Assistant's LG ThinQ integration uses LG's official API, which has neither the lock nor
+the burners. This reads them from the ThinQ app's API instead and never sends commands there:
+LG refuses those from anything but its app. The one command, the oven's kitchen timer
+(``thinq_range.set_oven_timer``), goes through HA's LG ThinQ integration and LG's official API.
 """
 
 from __future__ import annotations
 
 from homeassistant.const import Platform
 from homeassistant.core import HomeAssistant
+from homeassistant.helpers import config_validation as cv
+from homeassistant.helpers.typing import ConfigType
 
+from .const import DOMAIN
 from .coordinator import RangeConfigEntry, RangeCoordinator
+from .services import async_setup_services
 
 PLATFORMS: list[Platform] = [Platform.BINARY_SENSOR, Platform.SENSOR]
+CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
+
+
+async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
+    """Register the actions."""
+    async_setup_services(hass)
+    return True
 
 
 async def async_setup_entry(hass: HomeAssistant, entry: RangeConfigEntry) -> bool:

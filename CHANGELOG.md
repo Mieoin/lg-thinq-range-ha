@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.2.0 (2026-12-08)
+
+- New action `thinq_range.set_oven_timer` (duration, up to 11 h 59 min; 0 cancels): sets the oven's kitchen timer, which beeps when it runs out and doesn't start or stop cooking. LG's official API (ThinQ Connect) accepts it but HA's LG ThinQ integration has no entity for it (write-only property), so the action sends it over that integration's own connection (`lg_thinq` must be loaded). Seconds round up to the next minute.
+- `after_dependencies: lg_thinq`.
+
 ## 0.1.1 (2026-12-04)
 
 - Every read starts with a fresh access token. LG refused the device list (9006) on a 15-minute-old session while reads right after a token refresh worked.

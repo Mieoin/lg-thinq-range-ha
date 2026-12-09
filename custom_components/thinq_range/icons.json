@@ -3,7 +3,9 @@
     "binary_sensor": {
       "cooktop": {
         "default": "mdi:pot-steam",
-        "state": { "off": "mdi:pot-outline" }
+        "state": {
+          "off": "mdi:pot-outline"
+        }
       },
       "remote_lock_allowed": {
         "default": "mdi:cellphone-lock"
@@ -12,23 +14,43 @@
     "sensor": {
       "burner_left_front": {
         "default": "mdi:circle-outline",
-        "state": { "on": "mdi:fire-circle", "paused": "mdi:pause-circle-outline", "locked": "mdi:lock-outline" }
+        "state": {
+          "on": "mdi:fire-circle",
+          "paused": "mdi:pause-circle-outline",
+          "locked": "mdi:lock-outline"
+        }
       },
       "burner_left_rear": {
         "default": "mdi:circle-outline",
-        "state": { "on": "mdi:fire-circle", "paused": "mdi:pause-circle-outline", "locked": "mdi:lock-outline" }
+        "state": {
+          "on": "mdi:fire-circle",
+          "paused": "mdi:pause-circle-outline",
+          "locked": "mdi:lock-outline"
+        }
       },
       "burner_center": {
         "default": "mdi:circle-outline",
-        "state": { "on": "mdi:fire-circle", "paused": "mdi:pause-circle-outline", "locked": "mdi:lock-outline" }
+        "state": {
+          "on": "mdi:fire-circle",
+          "paused": "mdi:pause-circle-outline",
+          "locked": "mdi:lock-outline"
+        }
       },
       "burner_right_front": {
         "default": "mdi:circle-outline",
-        "state": { "on": "mdi:fire-circle", "paused": "mdi:pause-circle-outline", "locked": "mdi:lock-outline" }
+        "state": {
+          "on": "mdi:fire-circle",
+          "paused": "mdi:pause-circle-outline",
+          "locked": "mdi:lock-outline"
+        }
       },
       "burner_right_rear": {
         "default": "mdi:circle-outline",
-        "state": { "on": "mdi:fire-circle", "paused": "mdi:pause-circle-outline", "locked": "mdi:lock-outline" }
+        "state": {
+          "on": "mdi:fire-circle",
+          "paused": "mdi:pause-circle-outline",
+          "locked": "mdi:lock-outline"
+        }
       },
       "oven": {
         "default": "mdi:stove"
@@ -36,6 +58,11 @@
       "lg_updated": {
         "default": "mdi:update"
       }
+    }
+  },
+  "services": {
+    "set_oven_timer": {
+      "service": "mdi:timer-alert-outline"
     }
   }
 }

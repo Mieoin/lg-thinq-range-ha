@@ -1,0 +1,7 @@
+set_oven_timer:
+  fields:
+    duration:
+      required: true
+      example: "00:10:00"
+      selector:
+        duration:
