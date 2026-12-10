@@ -25,7 +25,7 @@ A device "Range" with:
 ## Action: oven kitchen timer
 
 `thinq_range.set_oven_timer` with `duration` (for example `"00:10:00"`; up to 11 h 59 min) sets the oven's kitchen
-timer, which beeps when it runs out and doesn't start or stop cooking. `0` cancels a running timer and also silences
+timer, which beeps when it runs out and doesn't start or stop cooking. `0` clears it, and silences
 one that's beeping. LG never reports the timer back (write-only), so Home Assistant can't show what was set on the
 oven's own panel.
 
@@ -33,7 +33,8 @@ LG's official API (ThinQ Connect) takes this timer, but Home Assistant's LG Thin
 because LG publishes it as write-only. The action sends it over that integration's connection, so the LG ThinQ
 integration must be set up and loaded; nothing extra is stored here. It uses that integration's internals
 (`entry.runtime_data.coordinators`), so a Home Assistant update could break it: it then fails with an error saying
-so. The oven may need Remote Start enabled on its panel for LG to accept commands.
+so. Remote Start must be on at the range: otherwise LG answers
+2301 COMMAND_NOT_SUPPORTED_IN_REMOTE_OFF.
 
 thinqconnect's own `OvenSubDevice.set_timer` (1.0.14, still in 1.0.15) leaves out the oven location, and LG answers
 2207 INVALID_COMMAND_ERROR without it; the action sends the same payload with the location, like the library's
