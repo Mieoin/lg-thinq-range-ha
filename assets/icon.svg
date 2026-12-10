@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256">
+  <!-- Original artwork for the lg-thinq-range-ha integration: a range with two burners on and a padlock
+       in the oven window. Not LG's logo. -->
+  <defs>
+    <linearGradient id="steel" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ECEFF1"/>
+      <stop offset="1" stop-color="#90A4AE"/>
+    </linearGradient>
+    <linearGradient id="glass" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#455A64"/>
+      <stop offset="1" stop-color="#1C272C"/>
+    </linearGradient>
+    <linearGradient id="brass" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FFD54F"/>
+      <stop offset="1" stop-color="#FFA000"/>
+    </linearGradient>
+  </defs>
+  <!-- cooktop, seen from the front and above -->
+  <path fill="url(#glass)" d="M44 6 H212 Q220 6 223 13 L251 76 H5 L33 13 Q36 6 44 6 Z"/>
+  <g fill="none" stroke-width="7">
+    <ellipse cx="82" cy="41" rx="34" ry="17" stroke="#FF7043"/>
+    <ellipse cx="82" cy="41" rx="15" ry="7" stroke="#FFAB91"/>
+    <ellipse cx="174" cy="41" rx="34" ry="17" stroke="#FF7043"/>
+    <ellipse cx="174" cy="41" rx="15" ry="7" stroke="#FFAB91"/>
+  </g>
+  <!-- oven door -->
+  <path fill="url(#steel)" d="M5 76 H251 V232 Q251 250 233 250 H23 Q5 250 5 232 Z"/>
+  <rect x="30" y="90" width="196" height="13" rx="6.5" fill="#546E7A"/>
+  <rect x="30" y="116" width="196" height="116" rx="14" fill="url(#glass)"/>
+  <!-- padlock -->
+  <path fill="none" stroke="#CFD8DC" stroke-width="12" d="M106 172 V154 A22 22 0 0 1 150 154 V172"/>
+  <rect x="88" y="168" width="80" height="56" rx="10" fill="url(#brass)"/>
+  <path fill="#5D4037" d="M128 182 A9 9 0 0 1 133 198.500 L136 212 H120 L123 198.500 A9 9 0 0 1 128 182 Z"/>
+</svg>

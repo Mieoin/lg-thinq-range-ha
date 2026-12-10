@@ -1,0 +1,26 @@
+name: Tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.14"
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements-dev.txt
+      - name: Lint
+        run: ruff check custom_components tests && ruff format --check custom_components tests
+      - name: Type check
+        run: mypy custom_components/thinq_range
+      - name: Tests (100% line and branch coverage, see .coveragerc)
+        run: pytest tests/ --cov=custom_components/thinq_range --cov-report=term-missing
