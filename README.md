@@ -33,7 +33,7 @@ LG's official API (ThinQ Connect) takes this timer, but Home Assistant's LG Thin
 because LG publishes it as write-only. The action sends it over that integration's connection, so the LG ThinQ
 integration must be set up and loaded; nothing extra is stored here. It uses that integration's internals
 (`entry.runtime_data.coordinators`), so a Home Assistant update could break it: it then fails with an error saying
-so. Remote Start must be on at the range: otherwise LG answers
+so. The oven must be on, or have Remote Start on: otherwise LG answers
 2301 COMMAND_NOT_SUPPORTED_IN_REMOTE_OFF.
 
 thinqconnect's own `OvenSubDevice.set_timer` (1.0.14, still in 1.0.15) leaves out the oven location, and LG answers
