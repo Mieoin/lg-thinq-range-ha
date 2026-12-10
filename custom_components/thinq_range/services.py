@@ -21,7 +21,7 @@ import logging
 import math
 from typing import Any
 
-import voluptuous as vol
+import probatio as vol
 
 from homeassistant.core import HomeAssistant, ServiceCall
 from homeassistant.exceptions import HomeAssistantError

@@ -2,6 +2,9 @@
 A low-level, general abstraction for the LG SmartThinQ API.
 """
 
+# This file was changed after it was copied from ha-smartthinq-sensors: see "LOCAL PATCH"
+# below and the list in __init__.py.
+
 from __future__ import annotations
 
 import asyncio
@@ -585,7 +588,9 @@ class CoreAsync:
         ) as resp:
             pre_login = await resp.json()
 
-        _LOGGER.debug("auth_user_login - preLogin data: %s", pre_login)
+        # LOCAL PATCH: only with LOG_AUTH_INFO, it holds the encrypted password
+        if LOG_AUTH_INFO:
+            _LOGGER.debug("auth_user_login - preLogin data: %s", pre_login)
         headers["X-Signature"] = pre_login["signature"]
         headers["X-Timestamp"] = pre_login["tStamp"]
 
@@ -610,7 +615,9 @@ class CoreAsync:
         ) as resp:
             account_data = await resp.json()
 
-        _LOGGER.debug("auth_user_login - account_data: %s", account_data)
+        # LOCAL PATCH: only with LOG_AUTH_INFO, it holds the session ID and the LG profile
+        if LOG_AUTH_INFO:
+            _LOGGER.debug("auth_user_login - account_data: %s", account_data)
         if "account" not in account_data or "error" in account_data:
             msg = ""
             if "error" in account_data:
@@ -781,6 +788,12 @@ class CoreAsync:
             timeout=self._timeout,
             raise_for_status=False,
         ) as resp:
+            # LOCAL PATCH: an outage or a rate limit isn't a rejected token (LG answers 406 to a
+            # refresh token it doesn't know)
+            if resp.status == 429 or resp.status >= 500:
+                raise exc.FailedRequestError(
+                    f"LG's login server answered HTTP {resp.status}"
+                )
             if resp.status != 200:
                 raise exc.TokenError()
             res_data = await resp.json()

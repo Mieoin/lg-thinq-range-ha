@@ -4,11 +4,13 @@
   "after_dependencies": [
     "lg_thinq"
   ],
+  "categories": [
+    "appliances_cleaning.cooking"
+  ],
   "codeowners": [
     "@Mieoin"
   ],
   "config_flow": true,
-  "dependencies": [],
   "documentation": "https://github.com/Mieoin/lg-thinq-range-ha",
   "integration_type": "device",
   "iot_class": "cloud_polling",
@@ -17,7 +19,7 @@
     "custom_components.thinq_range"
   ],
   "requirements": [
-    "xmltodict==1.0.4"
+    "xmltodict>=1.0.4"
   ],
-  "version": "0.2.1"
+  "version": "0.2.2"
 }

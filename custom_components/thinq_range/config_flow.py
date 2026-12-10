@@ -6,12 +6,20 @@ from collections.abc import Mapping
 import logging
 from typing import Any
 
-import voluptuous as vol
+import probatio as vol
 
 from homeassistant.config_entries import ConfigFlow, ConfigFlowResult
 from homeassistant.const import CONF_PASSWORD, CONF_USERNAME
 
-from .api import Login, RangeApiError, RangeAuthError, RangeBlockedError, RangeInfo, async_login
+from .api import (
+    Login,
+    RangeApiError,
+    RangeAuthError,
+    RangeBlockedError,
+    RangeInfo,
+    RangeRefusedError,
+    async_login,
+)
 from .const import (
     CONF_CLIENT_ID,
     CONF_COUNTRY,
@@ -44,12 +52,15 @@ class RangeConfigFlow(ConfigFlow, domain=DOMAIN):
                 self._input[CONF_COUNTRY],
                 self._input[CONF_LANGUAGE],
             )
-        except RangeAuthError:
+        except RangeAuthError as err:
+            _LOGGER.warning("LG rejected the login: %s", err)
             return None, {"base": "invalid_auth"}
         except RangeBlockedError:
             return None, {"base": "blocked"}
-        except RangeApiError:
-            _LOGGER.exception("LG login failed")
+        except RangeRefusedError:
+            return None, {"base": "refused"}
+        except RangeApiError as err:
+            _LOGGER.error("LG login failed: %s", err)  # no traceback: it would show the email
             return None, {"base": "cannot_connect"}
         return login, {}
 

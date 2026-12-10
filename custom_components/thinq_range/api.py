@@ -15,6 +15,7 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 import logging
+import re
 from typing import Any
 
 from .const import BURNER_IN_USE, BURNER_STATES, BURNERS, OVEN_STATES
@@ -24,6 +25,10 @@ from .lgapi.core_async import ClientAsync
 _LOGGER = logging.getLogger(__name__)
 
 RANGE_TYPE = "RANGE"
+
+_URL = re.compile(r"https?://\S+")
+#: Unknown states already logged: a model with other states would repeat them on every read
+_logged_unknown: set[tuple[str, str]] = set()
 
 
 class RangeApiError(Exception):
@@ -70,6 +75,8 @@ class RangeState:
     burners: dict[str, str | None] = field(default_factory=dict)
     oven: str | None = None
     updated: datetime | None = None
+    #: ovenState as LG sent it, for diagnostics (states and settings, no IDs)
+    raw: dict[str, Any] = field(default_factory=dict, repr=False)
 
     @property
     def cooktop_in_use(self) -> bool:
@@ -85,8 +92,11 @@ def _enable(value: Any) -> bool | None:
 def _mapped(table: dict[str, str], value: Any, what: str) -> str | None:
     if value is None:
         return None
-    if (state := table.get(value)) is None:
-        _LOGGER.warning("Unknown %s state from LG: %s", what, value)
+    if (state := table.get(value)) is None and (what, value) not in _logged_unknown:
+        _logged_unknown.add((what, value))
+        _LOGGER.warning(
+            "Unknown %s state from LG: %s. Please open an issue with this integration's diagnostics", what, value
+        )
     return state
 
 
@@ -102,6 +112,7 @@ def parse_snapshot(snapshot: dict[str, Any] | None) -> RangeState:
         burners={name: _mapped(BURNER_STATES, oven_state.get(key), "burner") for key, name in BURNERS.items()},
         oven=_mapped(OVEN_STATES, oven_state.get("upperState"), "oven"),
         updated=datetime.fromtimestamp(timestamp / 1000, UTC) if isinstance(timestamp, int | float) else None,
+        raw=oven_state,
     )
 
 
@@ -113,21 +124,32 @@ def _ranges(client: ClientAsync) -> list[RangeInfo]:
     ]
 
 
+def _reason(err: BaseException) -> str:
+    """The error in one line, without URLs: LG's login URL contains the account's email."""
+    return _URL.sub("(URL)", f"{type(err).__name__}: {err}")
+
+
 def _translate(err: Exception) -> RangeApiError:
     """Map the LG client's exceptions to this integration's."""
     if isinstance(err, lgexc.UseOfficialAPIError):
         if "blocked" in str(err).lower():
             return RangeBlockedError(str(err))
         return RangeRefusedError(str(err))
-    if isinstance(err, lgexc.AuthenticationError | lgexc.InvalidCredentialError | lgexc.TokenError):
-        return RangeAuthError(str(err) or type(err).__name__)
-    return RangeApiError(f"{type(err).__name__}: {err}")
+    if isinstance(err, lgexc.InvalidCredentialError | lgexc.TokenError):
+        return RangeAuthError(str(err))
+    return RangeApiError(_reason(err))
 
 
 async def async_login(username: str, password: str, country: str, language: str) -> Login:
     """Log in with an LG account and list its ranges."""
     try:
         client = await ClientAsync.from_user_login(username, password, country=country, language=language)
+    except lgexc.AuthenticationError as err:
+        # LG's own "no" has no cause. With one, a login step failed for another reason (LG is
+        # down, or changed its login), which says nothing about the password.
+        if err.__cause__ is None:
+            raise RangeAuthError(str(err)) from err
+        raise RangeApiError(f"{err} ({_reason(err.__cause__)})") from err
     except Exception as err:
         raise _translate(err) from err
     try:
@@ -162,8 +184,14 @@ class RangeApi:
     def refresh_token(self) -> str:
         """The current refresh token (LG may rotate it)."""
         if self._client is not None:
-            return self._client.oauth_info["refresh_token"]
+            token: str = self._client.oauth_info["refresh_token"]
+            return token
         return self._refresh_token
+
+    def _new_client_id(self, client_id: str) -> None:
+        """LG's client made a new client ID (it does after a refusal): the next connect must use it."""
+        self._client_id = client_id
+        self._on_client_id(client_id)
 
     async def async_connect(self) -> None:
         """Log in with the saved refresh token."""
@@ -173,7 +201,7 @@ class RangeApi:
                 country=self._country,
                 language=self._language,
                 client_id=self._client_id,
-                update_clientid_callback=self._on_client_id,
+                update_clientid_callback=self._new_client_id,
             )
         except Exception as err:
             raise _translate(err) from err
@@ -191,7 +219,7 @@ class RangeApi:
         client = self._client
         assert client is not None
         if (dev := client.get_device(device_id)) is None:
-            raise RangeApiError(f"Range {device_id} is no longer on the LG account")
+            raise RangeApiError("The range is no longer on the LG account")
         return parse_snapshot(dev.snapshot)
 
     async def async_close(self) -> None:

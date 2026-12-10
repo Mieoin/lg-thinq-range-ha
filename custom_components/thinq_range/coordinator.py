@@ -37,8 +37,9 @@ type RangeConfigEntry = ConfigEntry[RangeCoordinator]
 class RangeCoordinator(DataUpdateCoordinator[RangeState]):
     """Reads the range every 5 min while unlocked, 15 min while locked.
 
-    LG refuses some reads (9006). Then the last status is kept for up to 2 h and the
-    next try waits 30 min, doubling on each refusal in a row up to 4 h.
+    LG refuses about a third of the reads (9006). Then the last status is kept for up to 2 h
+    and the next try waits 30 min, doubling on each refusal in a row up to 4 h. That's routine,
+    so it's logged as info; HA logs an error once the entities become unavailable.
     """
 
     config_entry: RangeConfigEntry
@@ -46,7 +47,9 @@ class RangeCoordinator(DataUpdateCoordinator[RangeState]):
     def __init__(self, hass: HomeAssistant, entry: RangeConfigEntry) -> None:
         super().__init__(hass, _LOGGER, config_entry=entry, name=DOMAIN, update_interval=POLL_LOCKED)
         self.device_id: str = entry.data[CONF_DEVICE_ID]
-        self.refusals = 0
+        self.refusals = 0  # in a row
+        self.reads_total = 0
+        self.refused_total = 0
         self.last_read: datetime | None = None
         self.api = RangeApi(
             entry.data[CONF_REFRESH_TOKEN],
@@ -69,13 +72,14 @@ class RangeCoordinator(DataUpdateCoordinator[RangeState]):
     def _keep_last(self, what: str) -> RangeState:
         """The last status while it's recent enough, else UpdateFailed (entities unavailable)."""
         if self.data is not None and self.last_read is not None and dt_util.utcnow() - self.last_read < STALE_AFTER:
-            _LOGGER.warning(
+            _LOGGER.info(
                 "%s; keeping the status read at %s, next try in %s", what, self.last_read, self.update_interval
             )
             return self.data
         raise UpdateFailed(f"{what}; next try in {self.update_interval}")
 
     async def _async_update_data(self) -> RangeState:
+        self.reads_total += 1
         try:
             state = await self.api.async_get_state(self.device_id)
         except RangeAuthError as err:
@@ -93,6 +97,7 @@ class RangeCoordinator(DataUpdateCoordinator[RangeState]):
             raise UpdateFailed(f"LG blocked the account, next try in 24 h: {err}") from err
         except RangeRefusedError as err:
             self.refusals += 1
+            self.refused_total += 1
             self.update_interval = min(BACKOFF_REFUSED * 2 ** (self.refusals - 1), BACKOFF_REFUSED_MAX)
             return self._keep_last(f"LG refused the read ({err})")
         except RangeApiError as err:

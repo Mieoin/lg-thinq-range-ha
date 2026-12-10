@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from datetime import UTC, datetime
-from unittest.mock import AsyncMock, MagicMock, patch
+from unittest.mock import ANY, AsyncMock, MagicMock, patch
 
 import pytest
 
@@ -65,6 +65,12 @@ def test_parse_unknown_values(caplog: pytest.LogCaptureFixture) -> None:
     assert s.oven is None
     assert "Unknown burner state from LG: SIZZLE" in caplog.text
     assert "Unknown oven state from LG: BROIL" in caplog.text
+
+
+def test_unknown_state_is_logged_once(caplog: pytest.LogCaptureFixture) -> None:
+    for _ in range(3):
+        parse_snapshot(snapshot(cooktop1CooktopState="SIMMER", cooktop2CooktopState="SIMMER"))
+    assert caplog.text.count("SIMMER") == 1
 
 
 def test_parse_missing_values() -> None:
@@ -144,8 +150,10 @@ async def test_api_reads_with_a_fresh_token_each_time() -> None:
         client.refresh_devices.assert_not_awaited()
         await api.async_get_state(DEVICE_ID)  # later reads: new token, then the device list
     from_token.assert_awaited_once_with(
-        "refresh-1", country="CA", language="en-CA", client_id="client-1", update_clientid_callback=on_client_id
+        "refresh-1", country="CA", language="en-CA", client_id="client-1", update_clientid_callback=ANY
     )
+    from_token.await_args.kwargs["update_clientid_callback"]("client-3")
+    on_client_id.assert_called_once_with("client-3")
     assert s.locked is True
     client.refresh.assert_awaited_once()
     client.refresh_devices.assert_awaited_once()

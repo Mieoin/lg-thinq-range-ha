@@ -3,9 +3,11 @@
 from __future__ import annotations
 
 from datetime import timedelta
+import logging
 from unittest.mock import MagicMock
 
 from freezegun.api import FrozenDateTimeFactory
+import pytest
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
 from homeassistant.config_entries import SOURCE_REAUTH, ConfigEntryState
@@ -89,7 +91,11 @@ async def test_offline(hass: HomeAssistant, config_entry: MockConfigEntry, mock_
 
 
 async def test_refused_keeps_the_last_status_and_backs_off(
-    hass: HomeAssistant, config_entry: MockConfigEntry, mock_api: MagicMock, freezer: FrozenDateTimeFactory
+    hass: HomeAssistant,
+    config_entry: MockConfigEntry,
+    mock_api: MagicMock,
+    freezer: FrozenDateTimeFactory,
+    caplog: pytest.LogCaptureFixture,
 ) -> None:
     await _setup(hass, config_entry)
     coordinator = config_entry.runtime_data
@@ -100,6 +106,8 @@ async def test_refused_keeps_the_last_status_and_backs_off(
         assert coordinator.update_interval == timedelta(minutes=minutes)
         assert hass.states.get("binary_sensor.range_control_lock").state == STATE_OFF  # last status kept
     assert coordinator.refusals == 5
+    ours = [r for r in caplog.records if "LG refused the read" in r.message]
+    assert [r.levelno for r in ours] == [logging.INFO] * 5  # routine: not a warning each time
 
     freezer.tick(timedelta(hours=2))  # the last good read is now too old
     await _refresh(hass, config_entry)
@@ -190,7 +198,14 @@ async def test_diagnostics(hass: HomeAssistant, config_entry: MockConfigEntry, m
     assert diag["update_interval"] == "0:15:00"
     assert diag["last_read"] is not None
     assert diag["refusals_in_a_row"] == 0
+    assert (diag["reads_since_start"], diag["refused_since_start"]) == (1, 0)
     assert diag["state"]["locked"] is True
+    assert diag["state"]["raw"]["burnerState"] == "OFF"  # as LG sent it, to add support for other models
+
+    mock_api.async_get_state.side_effect = RangeRefusedError("use the official API")
+    await _refresh(hass, config_entry)
+    diag = await async_get_config_entry_diagnostics(hass, config_entry)
+    assert (diag["reads_since_start"], diag["refused_since_start"]) == (2, 1)
 
     config_entry.runtime_data.data = None
     config_entry.runtime_data.last_read = None

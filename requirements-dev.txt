@@ -7,8 +7,10 @@
 # release of the harness on 2026-12-04; the integration runs on HA 2026.12.0.
 pytest-homeassistant-custom-component==0.13.375
 
-# The integration's own requirement (manifest.json), same pin as Home Assistant core's rest integration
+# The integration's own requirement (manifest.json has ">=": Home Assistant ships it too, and hassfest
+# requires a minimum version for such packages)
 xmltodict==1.0.4
 
-# Lint
+# Lint and type checks
 ruff==0.14.9
+mypy==1.19.1

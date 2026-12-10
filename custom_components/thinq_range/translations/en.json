@@ -3,7 +3,7 @@
     "step": {
       "user": {
         "title": "LG account",
-        "description": "Log in with the LG account your range is on in the LG ThinQ app. Only LG's login token is kept, not your password. Accounts that log in with Google, Apple or Facebook aren't supported yet.",
+        "description": "Log in with the LG account your range is on in the LG ThinQ app. Only LG's login token is kept, not your password. Accounts that log in with Google, Apple or Facebook aren't supported yet.\n\nThis uses the API behind the app, which LG doesn't support for other software: LG can block an account for 24 hours, and the app with it. The documentation has the details.",
         "data": {
           "username": "Email",
           "password": "Password",
@@ -31,9 +31,10 @@
       }
     },
     "error": {
-      "invalid_auth": "LG rejected the email or password.",
+      "invalid_auth": "LG rejected the login. Check the email and password, and open the LG ThinQ app once in case LG wants you to accept new terms.",
       "blocked": "LG has temporarily blocked this account (24 h). Try again tomorrow.",
-      "cannot_connect": "Couldn't reach LG. Check the log for details."
+      "refused": "LG accepted the login but refused to list the appliances. It does that now and then: wait 30 minutes before you try again.",
+      "cannot_connect": "The login didn't work, but LG didn't reject the password: LG may be down or have changed its login. The log has the details."
     },
     "abort": {
       "already_configured": "This range is already set up.",
@@ -120,7 +121,7 @@
   "issues": {
     "account_blocked": {
       "title": "LG blocked the ThinQ account for 24 hours",
-      "description": "LG blocked the account because it suspected automated use. The LG ThinQ Range integration pauses for 24 hours and then tries again. Its entities are unavailable until then. If this keeps happening, tell the integration's author."
+      "description": "LG blocked the account because it suspected automated use. The LG ThinQ app may not work either until the block ends. The LG ThinQ Range integration pauses for 24 hours and then tries again; its entities are unavailable until then. If this keeps happening, remove the integration."
     }
   },
   "services": {

@@ -18,6 +18,7 @@ from custom_components.thinq_range.api import (
     RangeAuthError,
     RangeBlockedError,
     RangeInfo,
+    RangeRefusedError,
 )
 from custom_components.thinq_range.const import DOMAIN
 
@@ -102,14 +103,19 @@ async def test_no_range(hass: HomeAssistant, login: AsyncMock) -> None:
     [
         (RangeAuthError("bad"), "invalid_auth"),
         (RangeBlockedError("blocked"), "blocked"),
+        (RangeRefusedError("use the official API"), "refused"),
         (RangeApiError("down"), "cannot_connect"),
     ],
 )
-async def test_login_errors(hass: HomeAssistant, login: AsyncMock, raised: Exception, error: str) -> None:
+async def test_login_errors(
+    hass: HomeAssistant, login: AsyncMock, caplog: pytest.LogCaptureFixture, raised: Exception, error: str
+) -> None:
     login.side_effect = raised
     result = await hass.config_entries.flow.async_configure((await _start(hass))["flow_id"], USER)
     assert result["type"] is FlowResultType.FORM
     assert result["errors"] == {"base": error}
+    assert ("LG rejected the login: bad" in caplog.text) is (error == "invalid_auth")
+    assert ("LG login failed: down" in caplog.text) is (error == "cannot_connect")
     login.side_effect = None
     result = await hass.config_entries.flow.async_configure(result["flow_id"], USER)
     assert result["type"] is FlowResultType.CREATE_ENTRY

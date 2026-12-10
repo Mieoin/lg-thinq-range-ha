@@ -10,10 +10,8 @@ htmlcov/
 .ruff_cache/
 *.egg-info/
 .DS_Store
-# Never commit real portal pages, bills or session cookies
-*.pdf
-*.har
-*.cookies
-# Never commit real LG data, tokens or model JSON
+# Never commit real LG data: tokens, recorded traffic, diagnostics
 *.token
 token.json
+*.har
+config_entry-*.json

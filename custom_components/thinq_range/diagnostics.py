@@ -1,4 +1,4 @@
-"""Diagnostics: the decoded range state, without tokens or the account name."""
+"""Diagnostics: the range state, decoded and as LG sent it, without tokens, IDs or the account name."""
 
 from __future__ import annotations
 
@@ -24,5 +24,7 @@ async def async_get_config_entry_diagnostics(hass: HomeAssistant, entry: RangeCo
         "update_interval": str(coordinator.update_interval),
         "last_read": coordinator.last_read.isoformat() if coordinator.last_read else None,
         "refusals_in_a_row": coordinator.refusals,
+        "reads_since_start": coordinator.reads_total,
+        "refused_since_start": coordinator.refused_total,
         "state": asdict(coordinator.data) if coordinator.data else None,
     }
