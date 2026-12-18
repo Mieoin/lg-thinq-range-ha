@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Generator
+from typing import Any
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
@@ -11,6 +12,7 @@ from pytest_homeassistant_custom_component.common import MockConfigEntry
 from homeassistant.config_entries import SOURCE_USER
 from homeassistant.core import HomeAssistant
 from homeassistant.data_entry_flow import FlowResultType
+from homeassistant.helpers.selector import TextSelector, TextSelectorType
 
 from custom_components.thinq_range.api import (
     Login,
@@ -48,6 +50,13 @@ async def _start(hass: HomeAssistant) -> dict:
     return await hass.config_entries.flow.async_init(DOMAIN, context={"source": SOURCE_USER})
 
 
+def _assert_password_hidden(result: Any) -> None:
+    """The form's password field is a password box (hidden while typed), not a plain text field."""
+    fields = {str(k): v for k, v in result["data_schema"].schema.items()}
+    assert isinstance(fields["password"], TextSelector)
+    assert fields["password"].config["type"] == TextSelectorType.PASSWORD
+
+
 async def test_one_range(hass: HomeAssistant, login: AsyncMock) -> None:
     hass.config.country = "CA"
     hass.config.language = "en"
@@ -55,6 +64,7 @@ async def test_one_range(hass: HomeAssistant, login: AsyncMock) -> None:
     assert result["type"] is FlowResultType.FORM
     defaults = {str(k): k.default() for k in result["data_schema"].schema if callable(getattr(k, "default", None))}
     assert defaults == {"country": "CA", "language": "en-CA"}
+    _assert_password_hidden(result)
 
     result = await hass.config_entries.flow.async_configure(result["flow_id"], USER)
     login.assert_awaited_once_with("cook@example.com", "pw", "CA", "en-CA")
@@ -132,6 +142,7 @@ async def test_reauth(hass: HomeAssistant, login: AsyncMock, config_entry: MockC
     config_entry.add_to_hass(hass)
     result = await config_entry.start_reauth_flow(hass)
     assert result["step_id"] == "reauth_confirm"
+    _assert_password_hidden(result)
 
     login.side_effect = RangeAuthError("bad")
     result = await hass.config_entries.flow.async_configure(

@@ -10,6 +10,7 @@ import probatio as vol
 
 from homeassistant.config_entries import ConfigFlow, ConfigFlowResult
 from homeassistant.const import CONF_PASSWORD, CONF_USERNAME
+from homeassistant.helpers.selector import TextSelector, TextSelectorConfig, TextSelectorType
 
 from .api import (
     Login,
@@ -33,6 +34,8 @@ from .const import (
 _LOGGER = logging.getLogger(__name__)
 
 CONF_RANGE = "range"
+#: The LG password is typed into a password box (hidden as it's typed), never a plain text field.
+PASSWORD_SELECTOR = TextSelector(TextSelectorConfig(type=TextSelectorType.PASSWORD))
 
 
 class RangeConfigFlow(ConfigFlow, domain=DOMAIN):
@@ -87,7 +90,7 @@ class RangeConfigFlow(ConfigFlow, domain=DOMAIN):
         schema = vol.Schema(
             {
                 vol.Required(CONF_USERNAME, default=self._input.get(CONF_USERNAME, vol.UNDEFINED)): str,
-                vol.Required(CONF_PASSWORD): str,
+                vol.Required(CONF_PASSWORD): PASSWORD_SELECTOR,
                 vol.Required(CONF_COUNTRY, default=self._input.get(CONF_COUNTRY, country)): str,
                 vol.Required(CONF_LANGUAGE, default=self._input.get(CONF_LANGUAGE, language)): str,
             }
@@ -147,7 +150,7 @@ class RangeConfigFlow(ConfigFlow, domain=DOMAIN):
         schema = vol.Schema(
             {
                 vol.Required(CONF_USERNAME, default=entry.data.get(CONF_USERNAME, vol.UNDEFINED)): str,
-                vol.Required(CONF_PASSWORD): str,
+                vol.Required(CONF_PASSWORD): PASSWORD_SELECTOR,
             }
         )
         return self.async_show_form(step_id="reauth_confirm", data_schema=schema, errors=errors)

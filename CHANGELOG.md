@@ -6,6 +6,11 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Fixed
+
+- The LG password field in the setup and re-authentication forms is a password box now, hidden while it's typed (it
+  was a plain text field that showed the password on screen).
+
 ## [0.2.2] - 2026-12-10
 
 First public release.
